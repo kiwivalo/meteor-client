@@ -46,7 +46,7 @@ public class GuiThemes {
             }
         }
 
-        if (theme == null) select("Meteor");
+        if (theme == null) select("Flux");
     }
 
     public static void add(GuiTheme theme) {
@@ -64,7 +64,13 @@ public class GuiThemes {
     }
 
     public static void select(String name) {
-        // Find theme with the provided name
+        // Backwards compatibility: old installs stored the default theme as "Meteor".
+        // That theme has been renamed to "Flux", but we still want to load users'
+        // existing customizations from the old Meteor.nbt file if present.
+        String originalName = name;
+        if ("Meteor".equals(name)) name = "Flux";
+
+        // Find theme with the provided (or mapped) name
         GuiTheme theme = null;
 
         for (GuiTheme t : themes) {
@@ -83,7 +89,14 @@ public class GuiThemes {
 
             // Load new theme
             try {
+                // Prefer the new theme file name, but fall back to the legacy
+                // Meteor.nbt if we're migrating from the old theme identifier.
                 File file = new File(THEMES_FOLDER, get().name + ".nbt");
+
+                if (!file.exists() && "Meteor".equals(originalName)) {
+                    File legacy = new File(THEMES_FOLDER, "Meteor.nbt");
+                    if (legacy.exists()) file = legacy;
+                }
 
                 if (file.exists()) {
                     NbtCompound tag = NbtIo.read(file.toPath());
